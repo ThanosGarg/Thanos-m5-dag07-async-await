@@ -91,6 +91,26 @@ export async function medTimeout<T>(
 //      { typ: "klar", ratter: [...] }          om listan har innehåll
 //      { typ: "tomt" }                         om listan är tom
 //      { typ: "fel", meddelande: "..." }       om hamtaFn misslyckas (felets message)
-export async function laddaMeny(hamtaFn: () => Promise<Ratt[]>, vidTillstand: (tillstand: Tillstand) => void): Promise<void> {
-  // TODO
+export async function laddaMeny(
+  hamtaFn: () => Promise<Ratt[]>,
+  vidTillstand: (tillstand: Tillstand) => void
+): Promise<void> {
+  vidTillstand({ typ: "laddar" });
+
+  let ratter: Ratt[];
+
+  try {
+    ratter = await hamtaFn();
+  } catch (fel) {
+    const meddelande = fel instanceof Error ? fel.message : String(fel);
+    vidTillstand({ typ: "fel", meddelande });
+    return;
+  }
+
+  if (ratter.length === 0) {
+    vidTillstand({ typ: "tomt" });
+    return;
+  }
+
+  vidTillstand({ typ: "klar", ratter });
 }
