@@ -49,14 +49,40 @@ export async function hamtaTvaRatterParallellt(
 // 6. Försök upp till maxForsok gånger. anropFn är en funktion som returnerar en promise.
 //    Lyckas något försök: returnera resultatet. Misslyckas alla: kasta det SISTA felet.
 //    Tips: en for-loop med try/catch inuti, och spara det senaste felet i en variabel.
-export async function hamtaMedForsok<T>(anropFn: () => Promise<T>, maxForsok: number): Promise<T> {
-  // TODO
+export async function hamtaMedForsok<T>(
+  anropFn: () => Promise<T>,
+  maxForsok: number
+): Promise<T> {
+  let senasteFel: unknown = new Error("Inga försök gjordes.");
+
+  for (let forsok = 0; forsok < maxForsok; forsok++) {
+    try {
+      return await anropFn();
+    } catch (fel) {
+      senasteFel = fel;
+    }
+  }
+
+  throw senasteFel;
 }
 
 // 7. Ge en promise en tidsgräns. Är den inte klar inom ms millisekunder: avvisa med
 //    new Error("Tidsgränsen överskreds"). Tips: Promise.race med en promise som avvisas efter ms.
-export function medTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
-  // TODO
+export async function medTimeout<T>(
+  promise: Promise<T>,
+  ms: number
+): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const tidsgrans = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error("Tidsgränsen överskreds")), ms);
+  });
+
+  try {
+    return await Promise.race([promise, tidsgrans]);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 // 8. Tillståndsmaskinen för att ladda något: laddar -> klar / tomt / fel.
